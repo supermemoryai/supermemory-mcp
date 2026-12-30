@@ -125,8 +125,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
                 containerTags: [userId]
             })
         ).memories
-        console.log("memories", memories)
         return data({
+            message: "Welcome back!",
+            userId,
+            memories,
+        })
             message: "Welcome back!",
             userId,
             memories,
@@ -160,14 +163,15 @@ export async function action({
     context: AppLoadContext
 }) {
     const formData = await request.formData()
-    const userId = formData.get("userId") as string
     const actionType = formData.get("action") as string
+    const cookies = request.headers.get("Cookie")
+    const session = await getSession(cookies)
+    const userId = session.get("userId")
 
     if (!userId) {
-        return data({ error: "User ID is required" }, { status: 400 })
+        return data({ error: "Unauthorized" }, { status: 401 })
     }
-
-    console.log(context.cloudflare.env.SUPERMEMORY_API_KEY)
+    // Do not log the API key or memory contents here.
     const supermemory = new Supermemory({
         apiKey: context.cloudflare.env.SUPERMEMORY_API_KEY,
     })
@@ -207,12 +211,12 @@ export async function action({
                     )
                 }
 
-                // Delete from Supermemory API
+                // Delete from Supermemory API only if this session owns the memory
                 try {
-                    console.log(
-                        "deleting",
-                        await supermemory.memories.get(memoryId),
-                    )
+                    const memory = await supermemory.memories.get(memoryId)
+                    if (!memory.containerTags?.includes(userId)) {
+                        return data({ error: "Forbidden" }, { status: 403 })
+                    }
                     await supermemory.memories.delete(memoryId)
                     // Update user data
                     return data({
@@ -250,12 +254,12 @@ export async function action({
                     )
                 }
 
-                // Update from Supermemory API
+                // Update from Supermemory API only if this session owns the memory
                 try {
-                    console.log(
-                        "updating",
-                        await supermemory.memories.get(memoryId),
-                    )
+                    const memory = await supermemory.memories.get(memoryId)
+                    if (!memory.containerTags?.includes(userId)) {
+                        return data({ error: "Forbidden" }, { status: 403 })
+                    }
                     await supermemory.memories.update(memoryId, { content })
                     // Update user data
                     return data({
