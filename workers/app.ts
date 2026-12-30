@@ -136,7 +136,7 @@ function createSuperMemory(userId: string, env: Env) {
         async (c) => {
             const { informationToGet } = c.req.valid("json")
 
-            console.log("SEARCHING WITH USER ID", userId)
+            // The user ID is an identifier and may be sensitive; do not log it.
             const response = await supermemory.search.execute({
                 q: informationToGet,
                 containerTags: [userId],
