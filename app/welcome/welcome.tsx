@@ -63,7 +63,7 @@ export function Welcome({
                 action: "/?index",
             })
             .then(() => {
-                console.log(fetcher.data)
+                // The fetcher updates may contain user memory data; do not log it.
                 if (fetcher.data.success === true) {
                     setMemories((prev) =>
                         prev.filter((memory) => memory.id !== memoryId),

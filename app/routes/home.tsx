@@ -125,8 +125,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
                 containerTags: [userId]
             })
         ).memories
-        console.log("memories", memories)
         return data({
+            message: "Welcome back!",
+            userId,
+            memories,
+        })
             message: "Welcome back!",
             userId,
             memories,
@@ -167,7 +170,7 @@ export async function action({
         return data({ error: "User ID is required" }, { status: 400 })
     }
 
-    console.log(context.cloudflare.env.SUPERMEMORY_API_KEY)
+    // Do not log the API key or memory contents here.
     const supermemory = new Supermemory({
         apiKey: context.cloudflare.env.SUPERMEMORY_API_KEY,
     })
@@ -209,10 +212,6 @@ export async function action({
 
                 // Delete from Supermemory API
                 try {
-                    console.log(
-                        "deleting",
-                        await supermemory.memories.get(memoryId),
-                    )
                     await supermemory.memories.delete(memoryId)
                     // Update user data
                     return data({
@@ -252,10 +251,6 @@ export async function action({
 
                 // Update from Supermemory API
                 try {
-                    console.log(
-                        "updating",
-                        await supermemory.memories.get(memoryId),
-                    )
                     await supermemory.memories.update(memoryId, { content })
                     // Update user data
                     return data({
