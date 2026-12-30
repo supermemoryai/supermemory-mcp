@@ -34,9 +34,11 @@ const requestHandler = createRequestHandler(
 type AppType = {
     Bindings: Env
 }
-const app = new Hono<AppType>()
-
 function createSuperMemory(userId: string, env: Env) {
+    // Each SSE session needs an isolated Hono app. Registering routes on a
+    // module-level app captures the first session's userId and lets later
+    // sessions dispatch tool calls against the wrong user.
+    const app = new Hono<AppType>()
 
     const supermemory = new Supermemory({
         apiKey: env.SUPERMEMORY_API_KEY,
