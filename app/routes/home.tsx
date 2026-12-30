@@ -163,13 +163,14 @@ export async function action({
     context: AppLoadContext
 }) {
     const formData = await request.formData()
-    const userId = formData.get("userId") as string
     const actionType = formData.get("action") as string
+    const cookies = request.headers.get("Cookie")
+    const session = await getSession(cookies)
+    const userId = session.get("userId")
 
     if (!userId) {
-        return data({ error: "User ID is required" }, { status: 400 })
+        return data({ error: "Unauthorized" }, { status: 401 })
     }
-
     // Do not log the API key or memory contents here.
     const supermemory = new Supermemory({
         apiKey: context.cloudflare.env.SUPERMEMORY_API_KEY,
@@ -210,8 +211,12 @@ export async function action({
                     )
                 }
 
-                // Delete from Supermemory API
+                // Delete from Supermemory API only if this session owns the memory
                 try {
+                    const memory = await supermemory.memories.get(memoryId)
+                    if (!memory.containerTags?.includes(userId)) {
+                        return data({ error: "Forbidden" }, { status: 403 })
+                    }
                     await supermemory.memories.delete(memoryId)
                     // Update user data
                     return data({
@@ -249,8 +254,12 @@ export async function action({
                     )
                 }
 
-                // Update from Supermemory API
+                // Update from Supermemory API only if this session owns the memory
                 try {
+                    const memory = await supermemory.memories.get(memoryId)
+                    if (!memory.containerTags?.includes(userId)) {
+                        return data({ error: "Forbidden" }, { status: 403 })
+                    }
                     await supermemory.memories.update(memoryId, { content })
                     // Update user data
                     return data({
